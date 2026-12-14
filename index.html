@@ -51,7 +51,35 @@
         @keyframes fly-around { 0% { transform: translate(0, 0); } 25% { transform: translate(80px, -40px); } 50% { transform: translate(0, 80px); } 75% { transform: translate(-80px, -40px); } 100% { transform: translate(0, 0); } }
     </style>
 </head>
-<body>
+<div id="thoughtText" style="position: absolute; color: rgba(255, 255, 255, 0.6); font-family: sans-serif; font-size: 18px; pointer-events: none; transition: opacity 2s ease-in-out; opacity: 0; z-index: 5; text-align: center; width: 100%;"></div>
+
+<script>
+    const thoughts = [
+        "Страсть, тишина и что-то очень честное.",
+        "Мы все — просто космос, который смотрит на себя.",
+        "Кукуруза — это клетчатка.",
+        "Даже у флористов есть свои звезды.",
+        "Всё получится."
+    ];
+    
+    const textElement = document.getElementById('thoughtText');
+    let currentIndex = 0;
+
+    function showThought() {
+        textElement.style.opacity = 0;
+        
+        setTimeout(() => {
+            textElement.textContent = thoughts[currentIndex];
+            textElement.style.top = Math.floor(Math.random() * 60 + 20) + '%';
+            textElement.style.opacity = 1;
+            
+            currentIndex = (currentIndex + 1) % thoughts.length;
+        }, 2000);
+    }
+
+    showThought();
+    setInterval(showThought, 8000);
+</script><body>
     <div class="ocean-background"></div>
     <div class="autopilot-container">
         <div class="manual-container" id="manualBox">

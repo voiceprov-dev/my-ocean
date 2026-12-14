@@ -126,7 +126,39 @@
                 }
             }
         }, { passive: false });
-    </script>
+    </script><script>
+    document.addEventListener('touchstart', function(e) {
+        const touch = e.touches[0];
+        const star = document.createElement('div');
+        star.className = 'star-particle';
+        star.style.left = touch.clientX + 'px';
+        star.style.top = touch.clientY + 'px';
+        document.body.appendChild(star);
+
+        // Удаляем звездочку через 2 секунды, чтобы не засорять экран
+        setTimeout(() => {
+            star.remove();
+        }, 2000);
+    });
+</script>
+
+<style>
+    .star-particle {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        background: #fff;
+        border-radius: 50%;
+        box-shadow: 0 0 10px #00d2ff, 0 0 20px #00d2ff;
+        pointer-events: none;
+        z-index: 100;
+        animation: fadeOut 2s forwards;
+    }
+    @keyframes fadeOut {
+        0% { transform: translateY(0) scale(1); opacity: 1; }
+        100% { transform: translateY(-50px) scale(0); opacity: 0; }
+    }
+</style>
 <audio id="spaceSound" loop>
     <source src="SoundHelix-Song-1.mp3" type="audio/mpeg">
 </audio>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Океан Сознания - Идеал</title>
+    <title>Океан Сознания</title>
     <style>
         body {
             margin: 0; padding: 0; height: 100vh;
@@ -26,7 +26,7 @@
         .manual-container {
             position: relative; width: 300px; height: 300px;
             display: flex; justify-content: center; align-items: center;
-            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94); 
+            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
         }
         .scale-container {
             position: relative; width: 100%; height: 100%;
@@ -51,47 +51,34 @@
         @keyframes spin { 0% { transform: rotateX(70deg) rotateY(0deg) rotateZ(0deg); } 100% { transform: rotateX(70deg) rotateY(360deg) rotateZ(360deg); } }
         @keyframes ocean-breathe { 0% { transform: scale(1); } 100% { transform: scale(1.2); } }
         @keyframes fly-around { 0% { transform: translate(0, 0); } 25% { transform: translate(80px, -40px); } 50% { transform: translate(0, 80px); } 75% { transform: translate(-80px, -40px); } 100% { transform: translate(0, 0); } }
+
+        #thoughtText {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.75);
+            font-family: sans-serif;
+            font-size: 18px;
+            pointer-events: none;
+            transition: opacity 0.4s ease-in-out;
+            opacity: 0.7;
+            z-index: 5;
+            text-align: center;
+            width: 90%;
+            left: 5%;
+            text-shadow: 0 0 12px rgba(0, 200, 255, 0.5);
+        }
+        .star-particle {
+            position: absolute; width: 8px; height: 8px; background: #fff; border-radius: 50%;
+            box-shadow: 0 0 10px #00d2ff, 0 0 20px #00d2ff;
+            pointer-events: none; z-index: 100;
+            animation: fadeOut 2s forwards;
+        }
+        @keyframes fadeOut {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-50px) scale(0); opacity: 0; }
+        }
     </style>
 </head>
-<div id="thoughtText" style="position: absolute; color: rgba(255, 255, 255, 0.6); font-family: sans-serif; font-size: 18px; pointer-events: none; transition: opacity 2s ease-in-out; opacity: 0; z-index: 5; text-align: center; width: 100%;"></div>
-
-<script>
-    const thoughts = [
-        "Страсть, тишина и что-то очень честное.",
-        "Мы все — просто космос, который смотрит на себя.",
-        "Кукуруза — это клетчатка.",
-        "Даже у флористов есть свои звезды.",
-        "Всё получится."
-    ];
-    
-    const textElement = document.getElementById('thoughtText');let last = -1;
-function showThought() {
-  let i;
-  do { i = Math.floor(Math.random() * thoughts.length); } while (i === last);
-  last = i;
-  textElement.textContent = thoughts[i];
-  textElement.style.opacity = 1;
-  setTimeout(() => textElement.style.opacity = 0, 4000);
-}
-
-document.body.onpointerdown = showThought;
-    let currentIndex = 0;
-
-    function showThought() {
-        textElement.style.opacity = 0;
-        
-        setTimeout(() => {
-            textElement.textContent = thoughts[currentIndex];
-            textElement.style.top = Math.floor(Math.random() * 60 + 20) + '%';
-            textElement.style.opacity = 1;
-            
-            currentIndex = (currentIndex + 1) % thoughts.length;
-        }, 2000);
-    }
-
-    showThought();
-    setInterval(showThought, 8000);
-</script><body>
+<body>
     <div class="ocean-background"></div>
     <div class="autopilot-container">
         <div class="manual-container" id="manualBox">
@@ -103,11 +90,105 @@ document.body.onpointerdown = showThought;
             </div>
         </div>
     </div>
+
+    <div id="thoughtText"></div>
+
+    <audio id="spaceSound" loop>
+        <source src="SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+    <button id="soundBtn" style="position: fixed; bottom: 20px; right: 20px; background: rgba(0, 210, 255, 0.4); border: 2px solid #00d2ff; color: #fff; padding: 12px 20px; border-radius: 25px; cursor: pointer; z-index: 9999; font-family: sans-serif; font-size: 16px; box-shadow: 0 0 15px #00d2ff;">
+        🔊 Включить звук
+    </button>
+
     <script>
+        // --- БЕГУЩИЕ СЛОВА ---
+        const thoughts = [
+            "Ты — часть Вселенной, которая смотрит на себя.",
+            "Иногда тишина говорит громче любых слов.",
+            "Всё, что тебе нужно, уже есть внутри тебя.",
+            "Дыши. Этот момент — только твой.",
+            "Свет не спрашивает разрешения, он просто есть.",
+            "Даже в темноте звёзды находят путь.",
+            "Ты не обязан быть идеальным, чтобы быть целым.",
+            "Космос не торопится, и ты можешь не торопиться.",
+            "Каждая мысль — это маленькая вселенная.",
+            "Отпусти. Всё идёт своим чередом.",
+            "Твоя душа знает дорогу лучше, чем карта.",
+            "Иногда пауза — это тоже движение вперёд.",
+            "Мы все — просто космос, который учится любить.",
+            "То, что кажется концом, часто бывает началом.",
+            "Позволь себе просто быть.",
+            "Внутри тебя есть целый океан спокойствия.",
+            "Смотри, как вращаются орбиты — и всё встаёт на место.",
+            "Ты уже дома, просто ещё не заметил.",
+            "Не бойся пустоты — в ней рождается свет.",
+            "Самое честное слово — то, что ты сказал себе.",
+            "Вселенная не спешит, но всегда вовремя.",
+            "Твоя усталость — это приглашение к отдыху, а не к борьбе.",
+            "Иногда достаточно просто закрыть глаза и услышать пульс.",
+            "Ты — не ошибка, ты — эксперимент света.",
+            "Всё получится, даже если сейчас не верится.",
+            "Смотри на звёзды, но не забывай смотреть под ноги.",
+            "Тишина в голове — это роскошь, которую можно выбрать.",
+            "Каждый вдох — это новая попытка.",
+            "Ты не один. Даже в космосе есть тяготение.",
+            "Просто будь. Этого уже достаточно."
+        ];
+
+        const textElement = document.getElementById('thoughtText');
+        let last = -1;
+        let running = true;
+        let wordTimer = null;
+
+        function nextThought() {
+            if (!running) return;
+            let i;
+            do { i = Math.floor(Math.random() * thoughts.length); }
+            while (i === last && thoughts.length > 1);
+            last = i;
+
+            textElement.style.opacity = 0;
+            setTimeout(() => {
+                textElement.textContent = thoughts[i];
+                textElement.style.top = (Math.random() * 12 + 4) + '%';
+                textElement.style.opacity = 0.7;
+            }, 120);
+        }
+
+        function scheduleNext() {
+            if (!running) return;
+            nextThought();
+            const delay = Math.floor(Math.random() * 110) + 110;
+            wordTimer = setTimeout(scheduleNext, delay);
+        }
+
+        function startWords() {
+            running = true;
+            textElement.style.opacity = 0.7;
+            if (wordTimer) clearTimeout(wordTimer);
+            scheduleNext();
+        }
+
+        function stopWords() {
+            running = false;
+            clearTimeout(wordTimer);
+            textElement.style.opacity = 1;
+            textElement.style.transition = 'opacity 0.3s';
+        }
+
+        startWords();
+
+        document.body.addEventListener('pointerdown', stopWords);
+        document.body.addEventListener('pointerup', startWords);
+    </script>
+
+    <script>
+        // --- УПРАВЛЕНИЕ СФЕРОЙ ---
         const speedFollow = 1.5; const zoomSpeed = 0.005; const minZoom = 0.5; const maxZoom = 3;
         const manualBox = document.getElementById('manualBox');
         const scaleBox = document.getElementById('scaleBox');
         let currentScale = 1; let initialDistance = 0;
+
         document.addEventListener('touchmove', (e) => {
             if (e.touches.length === 1) {
                 e.preventDefault(); const touch = e.touches[0];
@@ -117,15 +198,18 @@ document.body.onpointerdown = showThought;
                 manualBox.style.transform = `translate(${moveX}px, ${moveY}px)`;
             }
         }, { passive: false });
+
         document.addEventListener('touchend', () => {
             manualBox.style.transition = 'transform 0.5s ease-out';
             manualBox.style.transform = `translate(0px, 0px)`;
             initialDistance = 0;
         });
+
         function getDistance(t1, t2) {
             const dx = t1.clientX - t2.clientX; const dy = t1.clientY - t2.clientY;
             return Math.sqrt(dx * dx + dy * dy);
         }
+
         document.addEventListener('touchmove', (e) => {
             if (e.touches.length === 2) {
                 e.preventDefault(); const dist = getDistance(e.touches[0], e.touches[1]);
@@ -138,95 +222,75 @@ document.body.onpointerdown = showThought;
                 }
             }
         }, { passive: false });
-    </script><script>
-    document.addEventListener('touchstart', function(e) {
-        const touch = e.touches[0];
-        const star = document.createElement('div');
-        star.className = 'star-particle';
-        star.style.left = touch.clientX + 'px';
-        star.style.top = touch.clientY + 'px';
-        document.body.appendChild(star);
+    </script>
 
-        // Удаляем звездочку через 2 секунды, чтобы не засорять экран
-        setTimeout(() => {
-            star.remove();
-        }, 2000);
-    });
-</script>
-
-<style>
-    .star-particle {
-        position: absolute;
-        width: 8px;
-        height: 8px;
-        background: #fff;
-        border-radius: 50%;
-        box-shadow: 0 0 10px #00d2ff, 0 0 20px #00d2ff;
-        pointer-events: none;
-        z-index: 100;
-        animation: fadeOut 2s forwards;
-    }
-    @keyframes fadeOut {
-        0% { transform: translateY(0) scale(1); opacity: 1; }
-        100% { transform: translateY(-50px) scale(0); opacity: 0; }
-    }
-</style>
-<audio id="spaceSound" loop>
-    <source src="SoundHelix-Song-1.mp3" type="audio/mpeg">
-</audio>
-<button id="soundBtn" style="position: fixed; bottom: 20px; right: 20px; background: rgba(0, 210, 255, 0.4); border: 2px solid #00d2ff; color: #fff; padding: 12px 20px; border-radius: 25px; cursor: pointer; z-index: 9999; font-family: sans-serif; font-size: 16px; box-shadow: 0 0 15px #00d2ff;">
-    🔊 Включить звук
-</button>
-
-<script>
-    const btn = document.getElementById('soundBtn');
-    const audio = document.getElementById('spaceSound');
-    
-    btn.addEventListener('click', () => {
-        if (audio.paused) {
-            audio.play();
-            btn.textContent = '🔇 Выключить звук';
-        } else {
-            audio.pause();
-            btn.textContent = '🔊 Включить звук';
-        }
-    });
-<script>
-    const core = document.querySelector('.core');
-    
-    function createSparkle(x, y) {
-        const sparkle = document.createElement('div');
-        sparkle.style.position = 'fixed';
-        sparkle.style.left = x + 'px';
-        sparkle.style.top = y + 'px';
-        sparkle.style.width = '6px';
-        sparkle.style.height = '6px';
-        sparkle.style.background = '#00d2ff';
-        sparkle.style.borderRadius = '50%';
-        sparkle.style.boxShadow = '0 0 10px #00d2ff';
-        sparkle.style.pointerEvents = 'none';
-        sparkle.style.zIndex = '999';
-        sparkle.style.transition = 'all 1s ease-out';
-        
-        document.body.appendChild(sparkle);
-        
-        const angle = Math.random() * Math.PI * 2;
-        const distance = Math.random() * 100 + 50;
-        const dx = Math.cos(angle) * distance;
-        const dy = Math.sin(angle) * distance;
-        
-        requestAnimationFrame(() => {
-            sparkle.style.transform = `translate(${dx}px, ${dy}px) scale(0)`;
-            sparkle.style.opacity = '0';
+    <script>
+        // --- ЗВЁЗДОЧКИ ПРИ КАСАНИИ ---
+        document.addEventListener('touchstart', function(e) {
+            const touch = e.touches[0];
+            const star = document.createElement('div');
+            star.className = 'star-particle';
+            star.style.left = touch.clientX + 'px';
+            star.style.top = touch.clientY + 'px';
+            document.body.appendChild(star);
+            setTimeout(() => star.remove(), 2000);
         });
-        
-        setTimeout(() => sparkle.remove(), 1000);
-    }
-    
-    core.addEventListener('click', (e) => {
-        for (let i = 0; i < 15; i++) {
-            setTimeout(() => createSparkle(e.clientX, e.clientY), i * 30);
+    </script>
+
+    <script>
+        // --- ЗВУК ---
+        const btn = document.getElementById('soundBtn');
+        const audio = document.getElementById('spaceSound');
+
+        btn.addEventListener('click', () => {
+            if (audio.paused) {
+                audio.play();
+                btn.textContent = '🔇 Выключить звук';
+            } else {
+                audio.pause();
+                btn.textContent = '🔊 Включить звук';
+            }
+        });
+    </script>
+
+    <script>
+        // --- ИСКРЫ ОТ ЯДРА ---
+        const core = document.querySelector('.core');
+
+        function createSparkle(x, y) {
+            const sparkle = document.createElement('div');
+            sparkle.style.position = 'fixed';
+            sparkle.style.left = x + 'px';
+            sparkle.style.top = y + 'px';
+            sparkle.style.width = '6px';
+            sparkle.style.height = '6px';
+            sparkle.style.background = '#00d2ff';
+            sparkle.style.borderRadius = '50%';
+            sparkle.style.boxShadow = '0 0 10px #00d2ff';
+            sparkle.style.pointerEvents = 'none';
+            sparkle.style.zIndex = '999';
+            sparkle.style.transition = 'all 1s ease-out';
+
+            document.body.appendChild(sparkle);
+
+            const angle = Math.random() * Math.PI * 2;
+            const distance = Math.random() * 100 + 50;
+            const dx = Math.cos(angle) * distance;
+            const dy = Math.sin(angle) * distance;
+
+            requestAnimationFrame(() => {
+                sparkle.style.transform = `translate(${dx}px, ${dy}px) scale(0)`;
+                sparkle.style.opacity = '0';
+            });
+
+            setTimeout(() => sparkle.remove(), 1000);
         }
-    });
-</script></script></body>
+
+        core.addEventListener('click', (e) => {
+            for (let i = 0; i < 15; i++) {
+                setTimeout(() => createSparkle(e.clientX, e.clientY), i * 30);
+            }
+        });
+    </script>
+</body>
 </html>

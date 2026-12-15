@@ -8,10 +8,10 @@
         body {
             margin: 0; padding: 0; height: 100vh;
             background-color: #03050a; overflow: hidden;
-            display: flex; justify-content: center; align-items: center;
             touch-action: none;
             font-family: sans-serif;
             color: #fff;
+            display: flex; justify-content: center; align-items: center;
         }
         .ocean-background {
             position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
@@ -55,18 +55,19 @@
         @keyframes ocean-breathe { 0% { transform: scale(1); } 100% { transform: scale(1.2); } }
         @keyframes fly-around { 0% { transform: translate(0, 0); } 25% { transform: translate(80px, -40px); } 50% { transform: translate(0, 80px); } 75% { transform: translate(-80px, -40px); } 100% { transform: translate(0, 0); } }
 
-        #thoughtText {
-            position: absolute;
-            color: rgba(255, 255, 255, 0.75);
-            font-size: 18px;
-            pointer-events: none;
-            transition: opacity 0.4s ease-in-out;
-            opacity: 0.7;
-            z-index: 5;
-            text-align: center;
-            width: 90%;
-            left: 5%;
-            text-shadow: 0 0 12px rgba(0, 200, 255, 0.5);
+        .fly-word {
+            position: fixed;
+            font-size: 24px;
+            font-weight: 600;
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 20;
+            text-shadow: 0 0 18px currentColor, 0 0 36px currentColor;
+            transition: opacity 0.6s ease, transform 0.6s ease;
+            opacity: 0;
+            white-space: nowrap;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .star-particle {
@@ -80,34 +81,33 @@
             100% { transform: translateY(-50px) scale(0); opacity: 0; }
         }
 
-        /* Игровые слоты */
         #slots {
             position: fixed;
             bottom: 90px;
             left: 50%;
             transform: translateX(-50%);
             display: flex;
-            gap: 12px;
+            gap: 14px;
             z-index: 50;
         }
         .slot {
-            width: 80px;
-            height: 48px;
-            border: 1px solid rgba(0, 210, 255, 0.4);
-            border-radius: 14px;
+            width: 90px;
+            height: 52px;
+            border: 1px solid rgba(0, 210, 255, 0.45);
+            border-radius: 16px;
             background: rgba(0, 210, 255, 0.08);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 13px;
+            font-size: 14px;
             color: rgba(255, 255, 255, 0.7);
             text-align: center;
             padding: 4px;
             transition: all 0.3s ease;
         }
         .slot.filled {
-            border-color: #00d2ff;
-            box-shadow: 0 0 18px rgba(0, 210, 255, 0.5);
+            border-color: currentColor;
+            box-shadow: 0 0 20px currentColor;
             color: #fff;
         }
 
@@ -120,6 +120,22 @@
             z-index: 50;
             text-shadow: 0 0 10px rgba(0, 200, 255, 0.5);
         }
+
+        #support {
+            position: fixed;
+            top: 64px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 16px;
+            line-height: 1.4;
+            color: rgba(255, 255, 255, 0.92);
+            z-index: 50;
+            text-align: center;
+            text-shadow: 0 0 14px #00d2ff;
+            width: 88%;
+            transition: opacity 0.8s ease;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
@@ -130,17 +146,16 @@
                 <div class="orbit orbit-1"><div class="data-point"></div></div>
                 <div class="orbit orbit-2"><div class="data-point"></div></div>
                 <div class="orbit orbit-3"><div class="data-point"></div></div>
-                <div class="core"></div>
+                <div class="core" id="core"></div>
             </div>
         </div>
     </div>
 
-    <div id="thoughtText"></div>
     <div id="depth">Глубина: 0</div>
+    <div id="support">Собери смысловую пару — и океан ответит.</div>
     <div id="slots">
         <div class="slot" id="slot0">—</div>
         <div class="slot" id="slot1">—</div>
-        <div class="slot" id="slot2">—</div>
     </div>
 
     <audio id="spaceSound" loop>
@@ -151,144 +166,190 @@
     </button>
 
     <script>
-        // --- ИГРОВЫЕ ДАННЫЕ ---
-        const words = [
-            { text: "Свет", theme: "light" },
-            { text: "Луч", theme: "light" },
-            { text: "Заря", theme: "light" },
-            { text: "Тишина", theme: "calm" },
-            { text: "Пауза", theme: "calm" },
-            { text: "Покой", theme: "calm" },
-            { text: "Вдох", theme: "breath" },
-            { text: "Выдох", theme: "breath" },
-            { text: "Ритм", theme: "breath" }
+        const pairs = [
+            { a: "Свет", b: "Луч", theme: "light", color: "#00d2ff", phrase: "Ты — свет, который не спрашивает разрешения.", reaction: "flash" },
+            { a: "Тишина", b: "Пауза", theme: "calm", color: "#00ff88", phrase: "Тишина внутри — это тоже дом.", reaction: "slow" },
+            { a: "Вдох", b: "Выдох", theme: "breath", color: "#ff00ff", phrase: "Каждый вдох — новая попытка.", reaction: "pulse" }
         ];
 
-        const phrasesByTheme = {
-            light: "Ты — свет, который не спрашивает разрешения.",
-            calm: "Тишина внутри — это тоже дом.",
-            breath: "Каждый вдох — новая попытка."
-        };
+        const extraWords = ["Покой", "Ритм", "Заря"];
+        const supportPhrases = [
+            "Ты — часть Вселенной, которая смотрит на себя.",
+            "Иногда тишина говорит громче любых слов.",
+            "Всё, что тебе нужно, уже есть внутри тебя.",
+            "Дыши. Этот момент — только твой.",
+            "Свет не спрашивает разрешения, он просто есть.",
+            "Даже в темноте звёзды находят путь.",
+            "Ты не обязан быть идеальным, чтобы быть целым.",
+            "Космос не торопится, и ты можешь не торопиться.",
+            "Каждая мысль — это маленькая вселенная.",
+            "Отпусти. Всё идёт своим чередом."
+        ];
 
-        let slots = [null, null, null];
+        let slots = [null, null];
         let depth = 0;
-        let running = true;
-        let wordTimer = null;
-        let currentWord = null;
-        let lastWord = null;
+        let activeWords = [];
+        let spawnTimer = null;
+        let supportIndex = 0;
 
-        const textElement = document.getElementById('thoughtText');
-        const slotEls = [document.getElementById('slot0'), document.getElementById('slot1'), document.getElementById('slot2')];
+        const slotEls = [document.getElementById('slot0'), document.getElementById('slot1')];
         const depthEl = document.getElementById('depth');
+        const supportEl = document.getElementById('support');
+        const coreEl = document.getElementById('core');
 
-        function pickWord() {
-            let w;
-            do { w = words[Math.floor(Math.random() * words.length)]; }
-            while (w === lastWord && words.length > 1);
-            lastWord = w;
-            return w;
-        }
-
-        function nextWord() {
-            if (!running) return;
-            currentWord = pickWord();
-            textElement.style.opacity = 0;
+        function setSupport(text) {
+            supportEl.style.opacity = 0;
             setTimeout(() => {
-                textElement.textContent = currentWord.text;
-                textElement.style.top = (Math.random() * 12 + 4) + '%';
-                textElement.style.opacity = 0.7;
-            }, 120);
+                supportEl.textContent = text;
+                supportEl.style.opacity = 1;
+            }, 300);
         }
 
-        function scheduleNext() {
-            if (!running) return;
-            nextWord();
-            const delay = Math.floor(Math.random() * 110) + 110;
-            wordTimer = setTimeout(scheduleNext, delay);
+        function pickItem() {
+            if (Math.random() < 0.8) {
+                const p = pairs[Math.floor(Math.random() * pairs.length)];
+                return Math.random() < 0.5
+                    ? { text: p.a, theme: p.theme, color: p.color, pair: p }
+                    : { text: p.b, theme: p.theme, color: p.color, pair: p };
+            } else {
+                const text = extraWords[Math.floor(Math.random() * extraWords.length)];
+                const theme = text === "Покой" ? "calm" : text === "Ритм" ? "breath" : "light";
+                const color = theme === "calm" ? "#00ff88" : theme === "breath" ? "#ff00ff" : "#00d2ff";
+                return { text, theme, color, pair: null };
+            }
         }
 
-        function startWords() {
-            running = true;
-            textElement.style.opacity = 0.7;
-            if (wordTimer) clearTimeout(wordTimer);
-            scheduleNext();
+        function spawnWord() {
+            const w = pickItem();
+            const el = document.createElement('div');
+            el.className = 'fly-word';
+            el.textContent = w.text;
+            el.style.color = w.color;
+
+            const startX = Math.random() * (window.innerWidth - 120) + 40;
+            const startY = Math.random() * (window.innerHeight * 0.55) + 110;
+            el.style.left = startX + 'px';
+            el.style.top = startY + 'px';
+
+            const dx = (Math.random() - 0.5) * 60;
+            const dy = (Math.random() - 0.5) * 60;
+
+            document.body.appendChild(el);
+            requestAnimationFrame(() => {
+                el.style.opacity = 0.95;
+                el.style.transform = `translate(${dx}px, ${dy}px)`;
+            });
+
+            const wordObj = { el, data: w };
+            activeWords.push(wordObj);
+
+            el.addEventListener('pointerdown', (e) => {
+                e.stopPropagation();
+                catchFlyWord(wordObj);
+            });
+
+            setTimeout(() => {
+                if (activeWords.includes(wordObj)) {
+                    el.style.opacity = 0;
+                    setTimeout(() => {
+                        el.remove();
+                        activeWords = activeWords.filter(x => x !== wordObj);
+                    }, 600);
+                }
+            }, 7000);
         }
 
-        function stopWords() {
-            running = false;
-            clearTimeout(wordTimer);
-            textElement.style.opacity = 1;
-            textElement.style.transition = 'opacity 0.3s';
-        }
-
-        function flashOrbits() {
-            document.querySelectorAll('.orbit').forEach(o => {
-                const old = o.style.borderColor;
-                o.style.borderColor = '#ffffff';
-                setTimeout(() => { o.style.borderColor = old; }, 400);
+        function clearSlots() {
+            slots = [null, null];
+            slotEls.forEach(el => {
+                el.textContent = '—';
+                el.classList.remove('filled');
+                el.style.color = '';
+                el.style.borderColor = 'rgba(0, 210, 255, 0.45)';
+                el.style.boxShadow = 'none';
             });
         }
 
-        function catchWord() {
-            if (!currentWord) return;
-            // Ищем пустой слот
-            const emptyIndex = slots.findIndex(s => s === null);
-            if (emptyIndex === -1) {
-                // Если все заняты — сбрасываем старые
-                slots = [null, null, null];
-                slotEls.forEach(el => { el.textContent = '—'; el.classList.remove('filled'); });
-                return;
-            }
-            slots[emptyIndex] = currentWord;
-            slotEls[emptyIndex].textContent = currentWord.text;
-            slotEls[emptyIndex].classList.add('filled');
-            stopWords();
-
-            // Проверка на тройку
-            if (slots.every(s => s !== null)) {
-                const themes = slots.map(s => s.theme);
-                if (themes[0] === themes[1] && themes[1] === themes[2]) {
-                    depth++;
-                    depthEl.textContent = 'Глубина: ' + depth;
-                    flashOrbits();
-                    textElement.textContent = phrasesByTheme[themes[0]];
-                    textElement.style.opacity = 1;
-                    setTimeout(() => {
-                        slots = [null, null, null];
-                        slotEls.forEach(el => { el.textContent = '—'; el.classList.remove('filled'); });
-                        startWords();
-                    }, 2500);
-                } else {
-                    // Не совпало — мягко сбрасываем
-                    setTimeout(() => {
-                        slots = [null, null, null];
-                        slotEls.forEach(el => { el.textContent = '—'; el.classList.remove('filled'); });
-                        startWords();
-                    }, 700);
-                }
-            } else {
-                // Ждём следующее слово
-                setTimeout(startWords, 300);
+        function reactSphere(type) {
+            if (type === 'flash') {
+                coreEl.style.transition = 'box-shadow 0.3s ease';
+                coreEl.style.boxShadow = '0 0 80px #ffffff, 0 0 160px #00d2ff, inset 0 0 40px #ffffff';
+                setTimeout(() => {
+                    coreEl.style.boxShadow = '0 0 40px #00d2ff, 0 0 80px #3a7bd5, inset 0 0 20px #ffffff';
+                }, 800);
+            } else if (type === 'slow') {
+                document.querySelectorAll('.orbit').forEach(o => {
+                    o.style.animationDuration = '30s';
+                });
+                setTimeout(() => {
+                    document.querySelectorAll('.orbit').forEach(o => {
+                        o.style.animationDuration = '';
+                    });
+                }, 2000);
+            } else if (type === 'pulse') {
+                coreEl.style.transition = 'transform 1.2s ease-in-out';
+                coreEl.style.transform = 'scale(1.4)';
+                setTimeout(() => { coreEl.style.transform = 'scale(1)'; }, 1200);
             }
         }
 
-        document.body.addEventListener('pointerdown', () => {
-            if (running) {
-                catchWord();
-            } else {
-                stopWords();
+        function catchFlyWord(wordObj) {
+            if (!wordObj || !wordObj.el.parentNode) return;
+
+            const emptyIndex = slots.findIndex(s => s === null);
+            if (emptyIndex === -1) return;
+
+            slots[emptyIndex] = wordObj.data;
+            slotEls[emptyIndex].textContent = wordObj.data.text;
+            slotEls[emptyIndex].classList.add('filled');
+            slotEls[emptyIndex].style.color = wordObj.data.color;
+            slotEls[emptyIndex].style.borderColor = wordObj.data.color;
+            slotEls[emptyIndex].style.boxShadow = `0 0 20px ${wordObj.data.color}`;
+
+            wordObj.el.style.opacity = 0;
+            wordObj.el.style.transform += ' scale(0.6)';
+            setTimeout(() => {
+                wordObj.el.remove();
+                activeWords = activeWords.filter(x => x !== wordObj);
+            }, 400);
+
+            if (slots.every(s => s !== null)) {
+                const first = slots[0];
+                const second = slots[1];
+                const isPair = first.pair && second.pair && first.pair === second.pair &&
+                               first.text !== second.text;
+
+                if (isPair) {
+                    depth++;
+                    depthEl.textContent = 'Глубина: ' + depth;
+                    setSupport(first.pair.phrase);
+                    reactSphere(first.pair.reaction);
+                    setTimeout(() => clearSlots(), 2000);
+                } else {
+                    setSupport("Не совпало — попробуй ещё, я рядом.");
+                    setTimeout(() => clearSlots(), 900);
+                }
             }
-        });
+        }
 
-        document.body.addEventListener('pointerup', () => {
-            if (!running && slots.every(s => s === null)) startWords();
-        });
+        setInterval(() => {
+            if (slots.every(s => s === null) && activeWords.length < 3) {
+                supportIndex = (supportIndex + 1) % supportPhrases.length;
+                setSupport(supportPhrases[supportIndex]);
+            }
+        }, 7000);
 
-        startWords();
+        function startSpawning() {
+            if (spawnTimer) clearInterval(spawnTimer);
+            spawnTimer = setInterval(spawnWord, 1300);
+        }
+
+        startSpawning();
+        spawnWord();
+        setSupport(supportPhrases[0]);
     </script>
 
     <script>
-        // --- УПРАВЛЕНИЕ СФЕРОЙ ---
         const speedFollow = 1.5; const zoomSpeed = 0.005; const minZoom = 0.5; const maxZoom = 3;
         const manualBox = document.getElementById('manualBox');
         const scaleBox = document.getElementById('scaleBox');
@@ -330,7 +391,6 @@
     </script>
 
     <script>
-        // --- ЗВЁЗДОЧКИ ПРИ КАСАНИИ ---
         document.addEventListener('touchstart', function(e) {
             const touch = e.touches[0];
             const star = document.createElement('div');
@@ -343,7 +403,6 @@
     </script>
 
     <script>
-        // --- ЗВУК ---
         const btn = document.getElementById('soundBtn');
         const audio = document.getElementById('spaceSound');
 

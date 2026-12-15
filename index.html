@@ -10,6 +10,8 @@
             background-color: #03050a; overflow: hidden;
             display: flex; justify-content: center; align-items: center;
             touch-action: none;
+            font-family: sans-serif;
+            color: #fff;
         }
         .ocean-background {
             position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
@@ -31,6 +33,7 @@
         .scale-container {
             position: relative; width: 100%; height: 100%;
             display: flex; justify-content: center; align-items: center;
+            transition: transform 0.2s ease-out;
         }
         .core {
             width: 120px; height: 120px;
@@ -39,7 +42,7 @@
             box-shadow: 0 0 40px #00d2ff, 0 0 80px #3a7bd5, inset 0 0 20px #ffffff;
             animation: pulse 2s infinite alternate; z-index: 10;
         }
-        .orbit { position: absolute; border-radius: 50%; border: 1px solid rgba(0, 210, 255, 0.3); }
+        .orbit { position: absolute; border-radius: 50%; border: 1px solid rgba(0, 210, 255, 0.3); transition: border-color 0.5s; }
         .orbit-1 { width: 220px; height: 220px; animation: spin 4s linear infinite; border-top: 2px solid #00d2ff; }
         .orbit-2 { width: 280px; height: 280px; animation: spin 10s linear infinite reverse; border-left: 2px solid #ff00ff; }
         .orbit-3 { width: 340px; height: 340px; animation: spin 15s linear infinite; border-bottom: 2px solid #00ff88; }
@@ -55,7 +58,6 @@
         #thoughtText {
             position: absolute;
             color: rgba(255, 255, 255, 0.75);
-            font-family: sans-serif;
             font-size: 18px;
             pointer-events: none;
             transition: opacity 0.4s ease-in-out;
@@ -66,6 +68,7 @@
             left: 5%;
             text-shadow: 0 0 12px rgba(0, 200, 255, 0.5);
         }
+
         .star-particle {
             position: absolute; width: 8px; height: 8px; background: #fff; border-radius: 50%;
             box-shadow: 0 0 10px #00d2ff, 0 0 20px #00d2ff;
@@ -75,6 +78,47 @@
         @keyframes fadeOut {
             0% { transform: translateY(0) scale(1); opacity: 1; }
             100% { transform: translateY(-50px) scale(0); opacity: 0; }
+        }
+
+        /* Игровые слоты */
+        #slots {
+            position: fixed;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            z-index: 50;
+        }
+        .slot {
+            width: 80px;
+            height: 48px;
+            border: 1px solid rgba(0, 210, 255, 0.4);
+            border-radius: 14px;
+            background: rgba(0, 210, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+            text-align: center;
+            padding: 4px;
+            transition: all 0.3s ease;
+        }
+        .slot.filled {
+            border-color: #00d2ff;
+            box-shadow: 0 0 18px rgba(0, 210, 255, 0.5);
+            color: #fff;
+        }
+
+        #depth {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+            z-index: 50;
+            text-shadow: 0 0 10px rgba(0, 200, 255, 0.5);
         }
     </style>
 </head>
@@ -92,64 +136,65 @@
     </div>
 
     <div id="thoughtText"></div>
+    <div id="depth">Глубина: 0</div>
+    <div id="slots">
+        <div class="slot" id="slot0">—</div>
+        <div class="slot" id="slot1">—</div>
+        <div class="slot" id="slot2">—</div>
+    </div>
 
     <audio id="spaceSound" loop>
         <source src="SoundHelix-Song-1.mp3" type="audio/mpeg">
     </audio>
-    <button id="soundBtn" style="position: fixed; bottom: 20px; right: 20px; background: rgba(0, 210, 255, 0.4); border: 2px solid #00d2ff; color: #fff; padding: 12px 20px; border-radius: 25px; cursor: pointer; z-index: 9999; font-family: sans-serif; font-size: 16px; box-shadow: 0 0 15px #00d2ff;">
+    <button id="soundBtn" style="position: fixed; bottom: 20px; right: 20px; background: rgba(0, 210, 255, 0.4); border: 2px solid #00d2ff; color: #fff; padding: 12px 20px; border-radius: 25px; cursor: pointer; z-index: 9999; font-size: 16px; box-shadow: 0 0 15px #00d2ff;">
         🔊 Включить звук
     </button>
 
     <script>
-        // --- БЕГУЩИЕ СЛОВА ---
-        const thoughts = [
-            "Ты — часть Вселенной, которая смотрит на себя.",
-            "Иногда тишина говорит громче любых слов.",
-            "Всё, что тебе нужно, уже есть внутри тебя.",
-            "Дыши. Этот момент — только твой.",
-            "Свет не спрашивает разрешения, он просто есть.",
-            "Даже в темноте звёзды находят путь.",
-            "Ты не обязан быть идеальным, чтобы быть целым.",
-            "Космос не торопится, и ты можешь не торопиться.",
-            "Каждая мысль — это маленькая вселенная.",
-            "Отпусти. Всё идёт своим чередом.",
-            "Твоя душа знает дорогу лучше, чем карта.",
-            "Иногда пауза — это тоже движение вперёд.",
-            "Мы все — просто космос, который учится любить.",
-            "То, что кажется концом, часто бывает началом.",
-            "Позволь себе просто быть.",
-            "Внутри тебя есть целый океан спокойствия.",
-            "Смотри, как вращаются орбиты — и всё встаёт на место.",
-            "Ты уже дома, просто ещё не заметил.",
-            "Не бойся пустоты — в ней рождается свет.",
-            "Самое честное слово — то, что ты сказал себе.",
-            "Вселенная не спешит, но всегда вовремя.",
-            "Твоя усталость — это приглашение к отдыху, а не к борьбе.",
-            "Иногда достаточно просто закрыть глаза и услышать пульс.",
-            "Ты — не ошибка, ты — эксперимент света.",
-            "Всё получится, даже если сейчас не верится.",
-            "Смотри на звёзды, но не забывай смотреть под ноги.",
-            "Тишина в голове — это роскошь, которую можно выбрать.",
-            "Каждый вдох — это новая попытка.",
-            "Ты не один. Даже в космосе есть тяготение.",
-            "Просто будь. Этого уже достаточно."
+        // --- ИГРОВЫЕ ДАННЫЕ ---
+        const words = [
+            { text: "Свет", theme: "light" },
+            { text: "Луч", theme: "light" },
+            { text: "Заря", theme: "light" },
+            { text: "Тишина", theme: "calm" },
+            { text: "Пауза", theme: "calm" },
+            { text: "Покой", theme: "calm" },
+            { text: "Вдох", theme: "breath" },
+            { text: "Выдох", theme: "breath" },
+            { text: "Ритм", theme: "breath" }
         ];
 
-        const textElement = document.getElementById('thoughtText');
-        let last = -1;
+        const phrasesByTheme = {
+            light: "Ты — свет, который не спрашивает разрешения.",
+            calm: "Тишина внутри — это тоже дом.",
+            breath: "Каждый вдох — новая попытка."
+        };
+
+        let slots = [null, null, null];
+        let depth = 0;
         let running = true;
         let wordTimer = null;
+        let currentWord = null;
+        let lastWord = null;
 
-        function nextThought() {
+        const textElement = document.getElementById('thoughtText');
+        const slotEls = [document.getElementById('slot0'), document.getElementById('slot1'), document.getElementById('slot2')];
+        const depthEl = document.getElementById('depth');
+
+        function pickWord() {
+            let w;
+            do { w = words[Math.floor(Math.random() * words.length)]; }
+            while (w === lastWord && words.length > 1);
+            lastWord = w;
+            return w;
+        }
+
+        function nextWord() {
             if (!running) return;
-            let i;
-            do { i = Math.floor(Math.random() * thoughts.length); }
-            while (i === last && thoughts.length > 1);
-            last = i;
-
+            currentWord = pickWord();
             textElement.style.opacity = 0;
             setTimeout(() => {
-                textElement.textContent = thoughts[i];
+                textElement.textContent = currentWord.text;
                 textElement.style.top = (Math.random() * 12 + 4) + '%';
                 textElement.style.opacity = 0.7;
             }, 120);
@@ -157,7 +202,7 @@
 
         function scheduleNext() {
             if (!running) return;
-            nextThought();
+            nextWord();
             const delay = Math.floor(Math.random() * 110) + 110;
             wordTimer = setTimeout(scheduleNext, delay);
         }
@@ -176,10 +221,70 @@
             textElement.style.transition = 'opacity 0.3s';
         }
 
-        startWords();
+        function flashOrbits() {
+            document.querySelectorAll('.orbit').forEach(o => {
+                const old = o.style.borderColor;
+                o.style.borderColor = '#ffffff';
+                setTimeout(() => { o.style.borderColor = old; }, 400);
+            });
+        }
 
-        document.body.addEventListener('pointerdown', stopWords);
-        document.body.addEventListener('pointerup', startWords);
+        function catchWord() {
+            if (!currentWord) return;
+            // Ищем пустой слот
+            const emptyIndex = slots.findIndex(s => s === null);
+            if (emptyIndex === -1) {
+                // Если все заняты — сбрасываем старые
+                slots = [null, null, null];
+                slotEls.forEach(el => { el.textContent = '—'; el.classList.remove('filled'); });
+                return;
+            }
+            slots[emptyIndex] = currentWord;
+            slotEls[emptyIndex].textContent = currentWord.text;
+            slotEls[emptyIndex].classList.add('filled');
+            stopWords();
+
+            // Проверка на тройку
+            if (slots.every(s => s !== null)) {
+                const themes = slots.map(s => s.theme);
+                if (themes[0] === themes[1] && themes[1] === themes[2]) {
+                    depth++;
+                    depthEl.textContent = 'Глубина: ' + depth;
+                    flashOrbits();
+                    textElement.textContent = phrasesByTheme[themes[0]];
+                    textElement.style.opacity = 1;
+                    setTimeout(() => {
+                        slots = [null, null, null];
+                        slotEls.forEach(el => { el.textContent = '—'; el.classList.remove('filled'); });
+                        startWords();
+                    }, 2500);
+                } else {
+                    // Не совпало — мягко сбрасываем
+                    setTimeout(() => {
+                        slots = [null, null, null];
+                        slotEls.forEach(el => { el.textContent = '—'; el.classList.remove('filled'); });
+                        startWords();
+                    }, 700);
+                }
+            } else {
+                // Ждём следующее слово
+                setTimeout(startWords, 300);
+            }
+        }
+
+        document.body.addEventListener('pointerdown', () => {
+            if (running) {
+                catchWord();
+            } else {
+                stopWords();
+            }
+        });
+
+        document.body.addEventListener('pointerup', () => {
+            if (!running && slots.every(s => s === null)) startWords();
+        });
+
+        startWords();
     </script>
 
     <script>
@@ -249,46 +354,6 @@
             } else {
                 audio.pause();
                 btn.textContent = '🔊 Включить звук';
-            }
-        });
-    </script>
-
-    <script>
-        // --- ИСКРЫ ОТ ЯДРА ---
-        const core = document.querySelector('.core');
-
-        function createSparkle(x, y) {
-            const sparkle = document.createElement('div');
-            sparkle.style.position = 'fixed';
-            sparkle.style.left = x + 'px';
-            sparkle.style.top = y + 'px';
-            sparkle.style.width = '6px';
-            sparkle.style.height = '6px';
-            sparkle.style.background = '#00d2ff';
-            sparkle.style.borderRadius = '50%';
-            sparkle.style.boxShadow = '0 0 10px #00d2ff';
-            sparkle.style.pointerEvents = 'none';
-            sparkle.style.zIndex = '999';
-            sparkle.style.transition = 'all 1s ease-out';
-
-            document.body.appendChild(sparkle);
-
-            const angle = Math.random() * Math.PI * 2;
-            const distance = Math.random() * 100 + 50;
-            const dx = Math.cos(angle) * distance;
-            const dy = Math.sin(angle) * distance;
-
-            requestAnimationFrame(() => {
-                sparkle.style.transform = `translate(${dx}px, ${dy}px) scale(0)`;
-                sparkle.style.opacity = '0';
-            });
-
-            setTimeout(() => sparkle.remove(), 1000);
-        }
-
-        core.addEventListener('click', (e) => {
-            for (let i = 0; i < 15; i++) {
-                setTimeout(() => createSparkle(e.clientX, e.clientY), i * 30);
             }
         });
     </script>

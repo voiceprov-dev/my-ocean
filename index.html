@@ -64,7 +64,17 @@
         "Всё получится."
     ];
     
-    const textElement = document.getElementById('thoughtText');
+    const textElement = document.getElementById('thoughtText');let last = -1;
+function showThought() {
+  let i;
+  do { i = Math.floor(Math.random() * thoughts.length); } while (i === last);
+  last = i;
+  textElement.textContent = thoughts[i];
+  textElement.style.opacity = 1;
+  setTimeout(() => textElement.style.opacity = 0, 4000);
+}
+
+document.body.onpointerdown = showThought;
     let currentIndex = 0;
 
     function showThought() {

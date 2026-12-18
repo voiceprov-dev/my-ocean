@@ -35,6 +35,7 @@
             position: relative; width: 300px; height: 300px;
             display: flex; justify-content: center; align-items: center;
             transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            cursor: grab;
         }
         .scale-container {
             position: relative; width: 100%; height: 100%;
@@ -74,12 +75,20 @@
             white-space: nowrap;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            animation: floaty 3.2s ease-in-out infinite alternate;
         }
+        .fly-word:focus-visible {
+            outline: 2px solid #00d2ff;
+            outline-offset: 6px;
+            border-radius: 8px;
+        }
+        @keyframes floaty { from { margin-top: 0; } to { margin-top: -12px; } }
 
         .star-particle {
             position: absolute; width: 8px; height: 8px; background: #fff; border-radius: 50%;
             box-shadow: 0 0 10px #00d2ff, 0 0 20px #00d2ff;
-            pointer-events: none; z-index: 100;
+            pointer-events: none; z-index: 15;
             animation: fadeOut 2s forwards;
         }
         @keyframes fadeOut {
@@ -124,6 +133,11 @@
             box-shadow: 0 0 20px currentColor;
             color: #fff;
         }
+        .slot.success {
+            border-color: #00ff88 !important;
+            box-shadow: 0 0 30px #00ff88 !important;
+            color: #00ff88 !important;
+        }
         .reset-btn {
             width: 36px; height: 36px; border-radius: 50%;
             border: 1px solid rgba(255,255,255,0.35);
@@ -131,6 +145,7 @@
             color: #fff; font-size: 18px; cursor: pointer;
             display: flex; align-items: center; justify-content: center;
         }
+        .reset-btn:focus-visible { outline: 2px solid #00d2ff; outline-offset: 4px; }
 
         #depth {
             position: fixed;
@@ -164,6 +179,24 @@
             transition: opacity 0.8s ease;
             pointer-events: none;
         }
+        #soundBtn:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ocean-background,
+            .autopilot-container,
+            .core,
+            .orbit,
+            .fly-word {
+                animation: none !important;
+            }
+            .manual-container,
+            .scale-container,
+            .fly-word,
+            .slot,
+            #support {
+                transition-duration: 0.01ms !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -180,14 +213,14 @@
     </div>
 
     <div class="wave-flash" id="waveFlash"></div>
-    <div id="depth">Глубина: 0</div>
-    <div id="record"></div>
-    <div id="support">Собери смысловую пару — и океан ответит.</div>
+    <div id="depth" aria-live="polite">Глубина: 0</div>
+    <div id="record" aria-live="polite"></div>
+    <div id="support" aria-live="polite">Собери смысловую пару — и океан ответит.</div>
 
     <div id="slots">
         <div class="slot" id="slot0">—</div>
         <div class="slot" id="slot1">—</div>
-        <button class="reset-btn" id="resetBtn">×</button>
+        <button class="reset-btn" id="resetBtn" aria-label="Сбросить слоты">×</button>
     </div>
 
     <audio id="spaceSound" loop>
@@ -214,23 +247,52 @@
             "Дыши. Этот момент — только твой."
         ];
 
+        const deepPhrases = [
+            "Ты ныряешь глубже, чем кажешься себе.",
+            "Океан запоминает каждую твою пару.",
+            "Каждая глубина открывается тому, кто не боится смотреть.",
+            "Ты уже не та, что была на поверхности."
+        ];
+
+        const MAX_WORDS = 9;
         let slots = [null, null];
         let depth = 0;
+        let record = 0;
         let supportIndex = 0;
+        let supportLocked = false;
+        let clearTimer = null;
         let lastWordRects = [];
         let activeItems = [];
 
+        try {
+            record = parseInt(localStorage.getItem('oceanRecord') || '0', 10) || 0;
+        } catch (e) { record = 0; }
+
         const slotEls = [document.getElementById('slot0'), document.getElementById('slot1')];
         const depthEl = document.getElementById('depth');
+        const recordEl = document.getElementById('record');
         const supportEl = document.getElementById('support');
         const coreEl = document.getElementById('core');
         const waveFlash = document.getElementById('waveFlash');
 
-        function setSupport(text) {
+        function updateRecord() {
+            if (depth > record) {
+                record = depth;
+                try { localStorage.setItem('oceanRecord', String(record)); } catch (e) {}
+            }
+            recordEl.textContent = record > 0 ? 'Рекорд: ' + record : '';
+        }
+
+        function setSupport(text, lock = false) {
+            if (supportLocked && !lock) return;
+            supportLocked = lock;
             supportEl.style.opacity = 0;
             setTimeout(() => {
                 supportEl.textContent = text;
                 supportEl.style.opacity = 1;
+                if (lock) {
+                    setTimeout(() => { supportLocked = false; }, 2500);
+                }
             }, 300);
         }
 
@@ -256,10 +318,12 @@
         }
 
         function clearSlots() {
+            if (clearTimer) { clearTimeout(clearTimer); clearTimer = null; }
             slots = [null, null];
             slotEls.forEach(el => {
                 el.textContent = '—';
                 el.classList.remove('filled');
+                el.classList.remove('success');
                 el.style.color = '';
                 el.style.borderColor = 'rgba(0, 210, 255, 0.45)';
                 el.style.boxShadow = 'none';
@@ -290,6 +354,8 @@
             const emptyIndex = slots.findIndex(s => s === null);
             if (emptyIndex === -1) return;
 
+            if (navigator.vibrate) navigator.vibrate(15);
+
             slots[emptyIndex] = wordObj.data;
             slotEls[emptyIndex].textContent = wordObj.data.text;
             slotEls[emptyIndex].classList.add('filled');
@@ -297,11 +363,15 @@
             slotEls[emptyIndex].style.borderColor = wordObj.data.color;
             slotEls[emptyIndex].style.boxShadow = `0 0 20px ${wordObj.data.color}`;
 
-            wordObj.el.style.opacity = 0;
-            wordObj.el.style.transform += ' scale(0.6)';
-            setTimeout(() => { if (wordObj.el.parentNode) wordObj.el.remove(); }, 400);
+            const el = wordObj.el;
+            el.style.opacity = '0';
+            el.style.transform = 'scale(0.6)';
+            setTimeout(() => {
+                if (el.parentNode) el.remove();
+            }, 400);
 
-            activeItems = activeItems.filter(i => i.el !== wordObj.el);
+            activeItems = activeItems.filter(i => i.el !== el);
+            lastWordRects = lastWordRects.filter(r => r.el !== el);
 
             if (slots.every(s => s !== null)) {
                 const first = slots[0], second = slots[1];
@@ -309,22 +379,34 @@
                 if (isPair) {
                     depth++;
                     depthEl.textContent = 'Глубина: ' + depth;
-                    setSupport(first.pair.phrase);
+                    updateRecord();
+                    setSupport(first.pair.phrase, true);
                     reactSphere(first.pair.reaction);
-                    setTimeout(clearSlots, 2000);
+                    slotEls.forEach(el => el.classList.add('success'));
+                    clearTimer = setTimeout(clearSlots, 1600);
+                    if (depth % 5 === 0) {
+                        setTimeout(() => {
+                            setSupport(deepPhrases[Math.floor(Math.random() * deepPhrases.length)], true);
+                        }, 3200);
+                    }
                 } else {
-                    setSupport("Не совпало — попробуй ещё, я рядом.");
-                    setTimeout(clearSlots, 900);
+                    setSupport("Не совпало — попробуй ещё, я рядом.", true);
+                    clearTimer = setTimeout(clearSlots, 900);
                 }
             }
         }
 
         function spawnWord() {
+            if (activeItems.length >= MAX_WORDS) return;
             const w = pickItem();
             const el = document.createElement('div');
             el.className = 'fly-word';
             el.textContent = w.text;
             el.style.color = w.color;
+            el.style.animationDelay = -(Math.random() * 3).toFixed(2) + 's';
+            el.setAttribute('role', 'button');
+            el.setAttribute('tabindex', '0');
+            el.setAttribute('aria-label', w.text);
 
             let tries = 0;
             let x, y, ok = false;
@@ -343,25 +425,33 @@
 
             const wordObj = { el, data: w };
             activeItems.push(wordObj);
-            lastWordRects.push({ x, y });
+            lastWordRects.push({ x, y, el });
             if (lastWordRects.length > 12) lastWordRects.shift();
 
-            el.addEventListener('pointerdown', (e) => {
-                e.stopPropagation();
+            const handleCatch = (e) => {
+                if (e) e.stopPropagation();
                 catchWord(wordObj);
+            };
+
+            el.addEventListener('pointerdown', handleCatch);
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleCatch(e);
+                }
             });
 
             setTimeout(() => {
                 if (el.parentNode) el.remove();
                 activeItems = activeItems.filter(i => i.el !== el);
-                lastWordRects = lastWordRects.filter(r => r.x !== x || r.y !== y);
+                lastWordRects = lastWordRects.filter(r => r.el !== el);
             }, 12000);
         }
 
         document.getElementById('resetBtn').addEventListener('click', clearSlots);
 
         setInterval(() => {
-            if (slots.every(s => s === null)) {
+            if (slots.every(s => s === null) && !supportLocked) {
                 supportIndex = (supportIndex + 1) % supportPhrases.length;
                 setSupport(supportPhrases[supportIndex]);
             }
@@ -372,6 +462,7 @@
         spawnWord();
         setInterval(spawnWord, 1000);
         setSupport(supportPhrases[0]);
+        updateRecord();
 
         // --- Управление сферой ---
         const speedFollow = 1.5;
@@ -383,23 +474,6 @@
         let currentScale = 1;
         let initialDistance = 0;
 
-        document.addEventListener('touchmove', (e) => {
-            if (e.touches.length === 1) {
-                e.preventDefault();
-                const touch = e.touches[0];
-                const moveX = (touch.clientX - window.innerWidth / 2) / speedFollow;
-                const moveY = (touch.clientY - window.innerHeight / 2) / speedFollow;
-                manualBox.style.transition = 'none';
-                manualBox.style.transform = `translate(${moveX}px, ${moveY}px)`;
-            }
-        }, { passive: false });
-
-        document.addEventListener('touchend', () => {
-            manualBox.style.transition = 'transform 0.5s ease-out';
-            manualBox.style.transform = `translate(0px, 0px)`;
-            initialDistance = 0;
-        });
-
         function getDistance(t1, t2) {
             const dx = t1.clientX - t2.clientX;
             const dy = t1.clientY - t2.clientY;
@@ -407,7 +481,15 @@
         }
 
         document.addEventListener('touchmove', (e) => {
-            if (e.touches.length === 2) {
+            if (e.touches.length === 1) {
+                e.preventDefault();
+                initialDistance = 0;
+                const touch = e.touches[0];
+                const moveX = (touch.clientX - window.innerWidth / 2) / speedFollow;
+                const moveY = (touch.clientY - window.innerHeight / 2) / speedFollow;
+                manualBox.style.transition = 'none';
+                manualBox.style.transform = `translate(${moveX}px, ${moveY}px)`;
+            } else if (e.touches.length === 2) {
                 e.preventDefault();
                 const dist = getDistance(e.touches[0], e.touches[1]);
                 if (initialDistance === 0) {
@@ -421,7 +503,47 @@
             }
         }, { passive: false });
 
-        // --- Звёздочки при касании ---
+        document.addEventListener('touchend', (e) => {
+            if (e.touches.length === 0) {
+                manualBox.style.transition = 'transform 0.5s ease-out';
+                manualBox.style.transform = 'translate(0px, 0px)';
+                initialDistance = 0;
+            } else if (e.touches.length === 1) {
+                initialDistance = 0;
+            }
+        });
+
+        let mouseDown = false;
+        let mouseStart = { x: 0, y: 0 };
+
+        document.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.fly-word') || e.target.closest('button')) return;
+            mouseDown = true;
+            mouseStart = { x: e.clientX, y: e.clientY };
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!mouseDown) return;
+            const moveX = (e.clientX - mouseStart.x) / speedFollow;
+            const moveY = (e.clientY - mouseStart.y) / speedFollow;
+            manualBox.style.transition = 'none';
+            manualBox.style.transform = `translate(${moveX}px, ${moveY}px)`;
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (!mouseDown) return;
+            mouseDown = false;
+            manualBox.style.transition = 'transform 0.5s ease-out';
+            manualBox.style.transform = 'translate(0px, 0px)';
+        });
+
+        window.addEventListener('blur', () => { mouseDown = false; });
+
+        window.addEventListener('wheel', (e) => {
+            currentScale = Math.max(minZoom, Math.min(maxZoom, currentScale - e.deltaY * 0.001));
+            scaleBox.style.transform = `scale(${currentScale})`;
+        }, { passive: true });
+
         document.addEventListener('touchstart', function(e) {
             const touch = e.touches[0];
             const star = document.createElement('div');
@@ -432,12 +554,16 @@
             setTimeout(() => star.remove(), 2000);
         });
 
-        // --- Звук ---
         const btn = document.getElementById('soundBtn');
         const audio = document.getElementById('spaceSound');
         btn.addEventListener('click', () => {
             if (audio.paused) {
-                audio.play();
+                const playPromise = audio.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch((err) => {
+                        console.warn('Не удалось воспроизвести звук:', err);
+                    });
+                }
                 btn.textContent = '🔇 Выключить звук';
             } else {
                 audio.pause();
@@ -445,7 +571,6 @@
             }
         });
 
-        // --- PWA ---
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js')

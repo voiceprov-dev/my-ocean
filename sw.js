@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ocean-v1';
+const CACHE_NAME = 'ocean-v4';
 const ASSETS = [
   './',
   './index.html',
